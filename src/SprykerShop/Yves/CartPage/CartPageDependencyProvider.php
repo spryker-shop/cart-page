@@ -256,6 +256,8 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @return array<\SprykerShop\Yves\CartPageExtension\Dependency\Plugin\AddToCartFormWidgetParameterExpanderPluginInterface>
      */
     protected function getAddToCartFormWidgetParameterExpanderPlugins(): array
@@ -308,6 +310,8 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
      * Returns a list of widget plugin class names that implement
      * {@link \Spryker\Yves\Kernel\Dependency\Plugin\WidgetPluginInterface}.
      *
+     * @api
+     *
      * @return array<string>
      */
     protected function getCartPageWidgetPlugins(): array
@@ -330,6 +334,8 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @return array<\SprykerShop\Yves\CartPageExtension\Dependency\Plugin\CartItemTransformerPluginInterface>
      */
     protected function getCartItemTransformerPlugins(): array
@@ -347,6 +353,8 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @return array<\SprykerShop\Yves\CartPageExtension\Dependency\Plugin\PreAddToCartPluginInterface>
      */
     protected function getPreAddToCartPlugins(): array
@@ -364,6 +372,8 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @return array<\SprykerShop\Yves\CartPageExtension\Dependency\Plugin\ReplacementCartItemExpanderPluginInterface>
      */
     protected function getReplacementCartItemExpanderPlugins(): array
@@ -381,6 +391,8 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @return array<\SprykerShop\Yves\CartPageExtension\Dependency\Plugin\MiniCartViewExpanderPluginInterface>
      */
     protected function getMiniCartViewExpanderPlugins(): array
