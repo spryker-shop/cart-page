@@ -47,6 +47,8 @@ class CartAsyncController extends AbstractCartController
      */
     protected const PARAM_COUNTER_ONLY = 'counterOnly';
 
+    protected const string VIEW_DATA_KEY_IS_QUOTE_VALIDATION_ANSWER = 'isQuoteValidationAnswer';
+
     /**
      * @param \Symfony\Component\HttpFoundation\Request $request
      * @param string $sku
@@ -227,7 +229,16 @@ class CartAsyncController extends AbstractCartController
     {
         return $this->view(
             $this->executeViewAction($selectedAttributes ?: $request->get(static::REQUEST_PARAMETER_SELECTED_ATTRIBUTES, [])),
-            $this->getFactory()->getCartPageWidgetPlugins(),
+            [],
+            '@CartPage/views/cart-async/cart-async.twig',
+        );
+    }
+
+    public function validateAction(): View
+    {
+        return $this->view(
+            $this->executeValidateAction(),
+            [],
             '@CartPage/views/cart-async/cart-async.twig',
         );
     }
@@ -260,12 +271,49 @@ class CartAsyncController extends AbstractCartController
      */
     protected function executeViewAction(array $selectedAttributes = []): array
     {
-        $cartPageViewArgumentsTransfer = new CartPageViewArgumentsTransfer();
-        $cartPageViewArgumentsTransfer
+        return $this->getAsyncViewData(
+            $this->createCartPageViewArgumentsTransfer($selectedAttributes)->setIsQuoteValidationDeferred($this->isQuoteValidationDeferredByPage()),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function executeValidateAction(): array
+    {
+        $viewData = $this->getAsyncViewData($this->createCartPageViewArgumentsTransfer([]));
+        $viewData[static::VIEW_DATA_KEY_IS_QUOTE_VALIDATION_ANSWER] = true;
+
+        $this->getFactory()
+            ->getZedRequestClient()
+            ->addResponseMessagesToMessenger();
+
+        return $viewData;
+    }
+
+    /**
+     * @param array<string, mixed> $selectedAttributes
+     */
+    protected function createCartPageViewArgumentsTransfer(array $selectedAttributes): CartPageViewArgumentsTransfer
+    {
+        return (new CartPageViewArgumentsTransfer())
             ->setWithItems(true)
             ->setLocale($this->getLocale())
             ->setSelectedAttributes($selectedAttributes);
+    }
 
+    protected function isQuoteValidationDeferredByPage(): bool
+    {
+        $quoteValidationDeferralHeader = $this->getFactory()->getConfig()->getQuoteValidationDeferralHeader();
+
+        return $this->getRequestStack()->getMainRequest()?->headers->has($quoteValidationDeferralHeader) ?? false;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getAsyncViewData(CartPageViewArgumentsTransfer $cartPageViewArgumentsTransfer): array
+    {
         $viewData = $this->getFactory()->createCartPageView()->getViewData($cartPageViewArgumentsTransfer);
 
         $viewData['isCartItemsViaAjaxLoadEnabled'] = false;

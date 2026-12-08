@@ -1,0 +1,34 @@
+{% extends model('component') %}
+
+{% define config = {
+    name: 'cart-quote-validation',
+    tag: 'cart-quote-validation',
+} %}
+
+{% define attributes = {
+    'provider-class-name': 'js-' ~ config.name ~ '__provider',
+    'target-class-name': required,
+    'due-in-attribute': required,
+    'idle-delay': 2000,
+    'deferral-header': null,
+    hidden: true,
+} %}
+
+{% block body %}
+    {% include molecule('ajax-provider') with {
+        class: attributes['provider-class-name'],
+        attributes: {
+            url: path('cart/async/validate'),
+            method: 'POST',
+            'event-revealer': 'CART_UPDATE_EVENT',
+        },
+    } only %}
+
+    {% include molecule('ajax-renderer') with {
+        attributes: {
+            'provider-class-name': attributes['provider-class-name'],
+            'target-class-name': attributes['target-class-name'],
+            'mount-after-render': true,
+        },
+    } only %}
+{% endblock %}

@@ -8,6 +8,8 @@
 namespace SprykerShop\Yves\CartPage;
 
 use Spryker\Yves\Kernel\AbstractFactory;
+use SprykerShop\Yves\CartPage\Cache\MainRequestCache;
+use SprykerShop\Yves\CartPage\Cache\MainRequestCacheInterface;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToAvailabilityStorageClientInterface;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToProductStorageClientInterface;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToQuoteClientInterface;
@@ -43,7 +45,6 @@ class CartPageFactory extends AbstractFactory
             $this->getQuoteClient(),
             $this->createCartItemReader(),
             $this->createCartItemsAttributeProvider(),
-            $this->createCartPageFormFactory(),
         );
     }
 
@@ -74,26 +75,6 @@ class CartPageFactory extends AbstractFactory
     }
 
     /**
-     * @deprecated Will be removed without replacement.
-     *
-     * @return \Spryker\Yves\Kernel\Application
-     */
-    public function getApplication()
-    {
-        return $this->getProvidedDependency(CartPageDependencyProvider::PLUGIN_APPLICATION);
-    }
-
-    /**
-     * @deprecated Will be removed without replacement.
-     *
-     * @return \Spryker\Yves\Messenger\FlashMessenger\FlashMessengerInterface
-     */
-    public function getFlashMessenger()
-    {
-        return $this->getApplication()['flash_messenger'];
-    }
-
-    /**
      * @return string
      */
     public function getLocale()
@@ -109,6 +90,11 @@ class CartPageFactory extends AbstractFactory
         return $this->getRequestStack()->getCurrentRequest();
     }
 
+    public function createMainRequestCache(): MainRequestCacheInterface
+    {
+        return new MainRequestCache($this->getRequestStack());
+    }
+
     public function getRequestStack(): RequestStack
     {
         return $this->getProvidedDependency(CartPageDependencyProvider::SERVICE_REQUEST_STACK);
@@ -120,14 +106,6 @@ class CartPageFactory extends AbstractFactory
     public function getCartVariantAttributeMapperPlugin()
     {
         return $this->getProvidedDependency(CartPageDependencyProvider::PLUGIN_CART_VARIANT);
-    }
-
-    /**
-     * @return array<string>
-     */
-    public function getCartPageWidgetPlugins()
-    {
-        return $this->getProvidedDependency(CartPageDependencyProvider::PLUGIN_CART_PAGE_WIDGETS);
     }
 
     /**

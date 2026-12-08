@@ -9,6 +9,7 @@ namespace SprykerShop\Yves\CartPage\Widget;
 
 use Generated\Shared\Transfer\ItemTransfer;
 use Spryker\Yves\Kernel\Widget\AbstractWidget;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 
 /**
@@ -36,6 +37,10 @@ class CartChangeQuantityFormWidget extends AbstractWidget
      */
     protected const PARAMETER_NUMBER_FORMAT_CONFIG = 'numberFormatConfig';
 
+    protected const string REQUEST_ATTRIBUTE_CART_CHANGE_QUANTITY_FORM = '_cart_page_cart_change_quantity_form';
+
+    protected const string REQUEST_ATTRIBUTE_NUMBER_FORMAT_CONFIG = '_cart_page_number_format_config_%s';
+
     public function __construct(ItemTransfer $itemTransfer, bool $readOnly)
     {
         $this->addCartChangeQuantityFormParameter();
@@ -56,20 +61,19 @@ class CartChangeQuantityFormWidget extends AbstractWidget
 
     protected function createCartChangeQuantityFormView(): FormView
     {
-        return $this->getFactory()
-            ->createCartPageFormFactory()
-            ->getCartChangeQuantityForm()
-            ->createView();
+        return $this->getCartChangeQuantityForm()->createView();
     }
 
     protected function addCartChangeQuantityFormParameter(): void
     {
-        $this->addParameter(
-            static::PARAMETER_CART_CHANGE_QUANTITY_FORM,
-            $this->getFactory()
-                ->createCartPageFormFactory()
-                ->getCartChangeQuantityForm()
-                ->createView(),
+        $this->addParameter(static::PARAMETER_CART_CHANGE_QUANTITY_FORM, $this->createCartChangeQuantityFormView());
+    }
+
+    protected function getCartChangeQuantityForm(): FormInterface
+    {
+        return $this->getFactory()->createMainRequestCache()->getOrCreate(
+            static::REQUEST_ATTRIBUTE_CART_CHANGE_QUANTITY_FORM,
+            fn (): FormInterface => $this->getFactory()->createCartPageFormFactory()->getCartChangeQuantityForm(),
         );
     }
 
@@ -85,12 +89,17 @@ class CartChangeQuantityFormWidget extends AbstractWidget
 
     protected function addNumberFormatConfigParameter(): void
     {
-        $numberFormatConfigTransfer = $this->getFactory()
-            ->getUtilNumberService()
-            ->getNumberFormatConfig(
-                $this->getFactory()->getLocale(),
-            );
+        $this->addParameter(static::PARAMETER_NUMBER_FORMAT_CONFIG, $this->getNumberFormatConfig($this->getFactory()->getLocale()));
+    }
 
-        $this->addParameter(static::PARAMETER_NUMBER_FORMAT_CONFIG, $numberFormatConfigTransfer->toArray());
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getNumberFormatConfig(string $localeName): array
+    {
+        return $this->getFactory()->createMainRequestCache()->getOrCreate(
+            sprintf(static::REQUEST_ATTRIBUTE_NUMBER_FORMAT_CONFIG, $localeName),
+            fn (): array => $this->getFactory()->getUtilNumberService()->getNumberFormatConfig($localeName)->toArray(),
+        );
     }
 }

@@ -1,0 +1,30 @@
+{% set quantity = getCartQuantity() %}
+{% set cartQuantity = quantity > 0 ? quantity ~ ' ' : '' %}
+
+<template data-out-of-band="mini-cart">
+    {% widget 'MiniCartWidget' args [cartQuantity] only %}
+    {% nowidget %}
+        {% include molecule('cart-counter') with {
+            data: {
+                quantity: quantity,
+            },
+        } only %}
+    {% endwidget %}
+</template>
+
+<template data-out-of-band="mini-cart-counter">
+    {% widget 'MiniCartWidget' args [cartQuantity] with {
+        data: {
+            ajaxClassSuffix: 'sidedrawer',
+            counterOnly: true,
+        },
+    } only %}
+    {% nowidget %}
+        {% include molecule('cart-counter') with {
+            data: {
+                quantity: quantity,
+                ajaxClassSuffix: 'sidedrawer',
+            },
+        } only %}
+    {% endwidget %}
+</template>

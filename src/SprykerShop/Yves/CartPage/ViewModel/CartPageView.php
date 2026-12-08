@@ -12,10 +12,8 @@ use Generated\Shared\Transfer\QuoteTransfer;
 use SprykerShop\Yves\CartPage\CartPageConfig;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToCartClientInterface;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToQuoteClientInterface;
-use SprykerShop\Yves\CartPage\Form\FormFactory;
 use SprykerShop\Yves\CartPage\Model\CartItemReaderInterface;
 use SprykerShop\Yves\CartPage\Plugin\Provider\AttributeVariantsProvider;
-use Symfony\Component\Form\FormView;
 
 class CartPageView implements CartPageViewInterface
 {
@@ -45,11 +43,6 @@ class CartPageView implements CartPageViewInterface
     protected $attributesVariantsProvider;
 
     /**
-     * @var \SprykerShop\Yves\CartPage\Form\FormFactory
-     */
-    protected $formFactory;
-
-    /**
      * @var \Generated\Shared\Transfer\QuoteTransfer|null
      */
     protected $quoteTransfer;
@@ -64,15 +57,13 @@ class CartPageView implements CartPageViewInterface
         CartPageToCartClientInterface $cartClient,
         CartPageToQuoteClientInterface $quoteClient,
         CartItemReaderInterface $cartItemReader,
-        AttributeVariantsProvider $attributesVariantsProvider,
-        FormFactory $formFactory
+        AttributeVariantsProvider $attributesVariantsProvider
     ) {
         $this->config = $config;
         $this->cartClient = $cartClient;
         $this->quoteClient = $quoteClient;
         $this->cartItemReader = $cartItemReader;
         $this->attributesVariantsProvider = $attributesVariantsProvider;
-        $this->formFactory = $formFactory;
     }
 
     /**
@@ -82,6 +73,10 @@ class CartPageView implements CartPageViewInterface
      */
     public function getViewData(CartPageViewArgumentsTransfer $cartPageViewArgumentsTransfer): array
     {
+        if ($this->isQuoteValidationDeferred($cartPageViewArgumentsTransfer)) {
+            $this->getAjaxQuote();
+        }
+
         return [
             'cart' => $this->getQuote(),
             'cartItems' => $cartPageViewArgumentsTransfer->getWithItems() ? $this->getItems() : [],
@@ -92,8 +87,8 @@ class CartPageView implements CartPageViewInterface
             'isQuoteEditable' => $this->isQuoteEditable(),
             'isQuoteLocked' => $this->isQuoteLocked(),
             'isQuoteValid' => $this->isQuoteValid(),
-            'removeCartItemForm' => $this->getRemoveCartItemForm(),
-            'isCartActionsAsyncModeEnabled' => $this->config->isCartActionsAsyncModeEnabled(),
+            'quoteValidationDueIn' => $this->getQuoteValidationDueIn($cartPageViewArgumentsTransfer),
+            'quoteValidationDeferralHeader' => $this->config->getQuoteValidationDeferralHeader(),
         ];
     }
 
@@ -104,11 +99,17 @@ class CartPageView implements CartPageViewInterface
      */
     public function getAjaxCartItemsViewData(CartPageViewArgumentsTransfer $cartPageViewArgumentsTransfer): array
     {
-        if (!$this->config->isQuoteValidationEnabledForAjaxCartItems()) {
+        if (!$this->config->isQuoteValidationEnabledForAjaxCartItems() || $cartPageViewArgumentsTransfer->getIsQuoteValidationDeferred()) {
             $this->getAjaxQuote();
         }
 
         return $this->getViewData($cartPageViewArgumentsTransfer);
+    }
+
+    protected function isQuoteValidationDeferred(CartPageViewArgumentsTransfer $cartPageViewArgumentsTransfer): bool
+    {
+        return $cartPageViewArgumentsTransfer->getIsQuoteValidationDeferred()
+            && $this->cartClient->getQuote()->getRevalidationTime() !== null;
     }
 
     protected function getAjaxQuote(): QuoteTransfer
@@ -145,12 +146,36 @@ class CartPageView implements CartPageViewInterface
 
     protected function isQuoteValidationRequired(): bool
     {
-        $currentTimestamp = time();
-        $revalidationTime = $this->quoteTransfer->getRevalidationTime();
-
         return $this->config->isQuoteValidationEnabled() &&
             $this->quoteTransfer->getItems()->count() > 0 &&
-            ($revalidationTime === null || ($currentTimestamp - $revalidationTime) > $this->config->getCartValidationCacheTTL());
+            $this->getSecondsUntilQuoteValidation() === 0;
+    }
+
+    protected function getSecondsUntilQuoteValidation(): int
+    {
+        $revalidationTime = $this->getAjaxQuote()->getRevalidationTime();
+
+        if ($revalidationTime === null) {
+            return 0;
+        }
+
+        return max(0, $revalidationTime + $this->config->getCartValidationCacheTTL() + 1 - time());
+    }
+
+    protected function getQuoteValidationDueIn(CartPageViewArgumentsTransfer $cartPageViewArgumentsTransfer): ?int
+    {
+        $quoteTransfer = $this->getQuote();
+
+        if (
+            $this->quoteResponseTransfer !== null
+            || !$this->config->isQuoteValidationEnabled()
+            || $cartPageViewArgumentsTransfer->getSelectedAttributes() !== []
+            || $quoteTransfer->getItems()->count() === 0
+        ) {
+            return null;
+        }
+
+        return $this->getSecondsUntilQuoteValidation();
     }
 
     /**
@@ -195,10 +220,5 @@ class CartPageView implements CartPageViewInterface
         }
 
         return $this->quoteResponseTransfer->getIsSuccessfulOrFail();
-    }
-
-    protected function getRemoveCartItemForm(): FormView
-    {
-        return $this->formFactory->getRemoveForm()->createView();
     }
 }

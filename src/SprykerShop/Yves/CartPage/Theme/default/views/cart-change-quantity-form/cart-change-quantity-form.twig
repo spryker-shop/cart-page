@@ -7,7 +7,6 @@
     cartItem: _widget.cartItem,
     readOnly: _widget.readOnly,
     numberFormatConfig: _widget.numberFormatConfig | default({}),
-    ajaxTriggerAttribute: null,
 } %}
 
 {% set numberFormatConfig = {} %}
@@ -17,10 +16,9 @@
 
 {% block body %}
     {% set cartItem = data.cartItem %}
-    {% set formAction = data.ajaxTriggerAttribute ? 'cart/async/change-quantity' : 'cart/change/quantity' %}
 
     {{ form_start(data.form, {
-        action: path(formAction, {'sku': cartItem.sku }),
+        action: path('cart/async/change-quantity', {'sku': cartItem.sku }),
         name: 'cartChangeQuantityForm_' ~ cartItem.groupKey,
     }) }}
         {% block embeddedData %}
@@ -30,7 +28,7 @@
                     value: cartItem.quantity,
                     readOnly: data.readOnly,
                     numberFormatConfig: numberFormatConfig,
-                    buttonAttributes: data.ajaxTriggerAttribute,
+                    buttonAttributes: 'data-cart-ajax-form-submitter',
                 }
             } only %}
             <input type="hidden" value="{{ cartItem.groupKey }}" name="groupKey">

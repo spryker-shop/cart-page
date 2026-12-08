@@ -8,7 +8,7 @@
 
 {% block body %}
     <span class="float-right" data-qa="tax-amount" data-qa-tax-vendor="{{ data.cart.taxVendor | default('') | capitalize }}">
-        {% if data.cart.hideTaxInCart is defined and data.cart.hideTaxInCart %}
+        {% if data.cart.hideTaxInCart %}
             {{ 'cart.total.tax_total.calculated_at_checkout' | trans }}
         {% else %}
             {{ data.cart.totals.taxTotal.amount | money(true, data.cart.currency.code) }}

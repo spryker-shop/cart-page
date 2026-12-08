@@ -14,23 +14,9 @@ use Symfony\Component\HttpFoundation\Request;
 class CartPageRouteProviderPlugin extends AbstractRouteProviderPlugin
 {
     /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART = 'cart';
-
-    /**
      * @var string
      */
     public const ROUTE_NAME_CART = 'cart';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_ADD} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_ADD = 'cart/add';
 
     /**
      * @var string
@@ -38,83 +24,9 @@ class CartPageRouteProviderPlugin extends AbstractRouteProviderPlugin
     public const ROUTE_NAME_CART_ADD = 'cart/add';
 
     /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_ADD_AJAX} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_ADD_AJAX = 'cart/add-ajax';
-
-    /**
      * @var string
      */
     public const ROUTE_NAME_CART_ADD_AJAX = 'cart/add-ajax';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_QUICK_ADD} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_QUICK_ADD = 'cart/quick-add';
-
-    /**
-     * @var string
-     */
-    public const ROUTE_NAME_CART_QUICK_ADD = 'cart/quick-add';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_REMOVE} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_REMOVE = 'cart/remove';
-
-    /**
-     * @var string
-     */
-    public const ROUTE_NAME_CART_REMOVE = 'cart/remove';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_CHANGE} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_CHANGE = 'cart/change';
-
-    /**
-     * @var string
-     */
-    public const ROUTE_NAME_CART_CHANGE = 'cart/change';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_UPDATE} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_UPDATE = 'cart/update';
-
-    /**
-     * @var string
-     */
-    public const ROUTE_NAME_CART_UPDATE = 'cart/update';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_CHANGE_QUANTITY} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_CHANGE_QUANTITY = 'cart/change/quantity';
-
-    /**
-     * @var string
-     */
-    public const ROUTE_NAME_CART_CHANGE_QUANTITY = 'cart/change/quantity';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_ADD_ITEMS} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_ADD_ITEMS = 'cart/add-items';
 
     /**
      * @var string
@@ -125,13 +37,6 @@ class CartPageRouteProviderPlugin extends AbstractRouteProviderPlugin
      * @var string
      */
     protected const SKU_PATTERN = '[a-zA-Z0-9-_\.]+';
-
-    /**
-     * @deprecated Use {@link \SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin::ROUTE_NAME_CART_RESET_LOCK} instead.
-     *
-     * @var string
-     */
-    protected const ROUTE_CART_RESET_LOCK = 'cart/reset-lock';
 
     /**
      * @var string
@@ -160,10 +65,6 @@ class CartPageRouteProviderPlugin extends AbstractRouteProviderPlugin
         $routeCollection = $this->addCartAddItemsRoute($routeCollection);
         $routeCollection = $this->addCartAddRoute($routeCollection);
         $routeCollection = $this->addCartAddAjaxRoute($routeCollection);
-        $routeCollection = $this->addCartRemoveRoute($routeCollection);
-        $routeCollection = $this->addCartChangeQuantityRoute($routeCollection);
-        $routeCollection = $this->addCartUpdateRoute($routeCollection);
-        $routeCollection = $this->addCartQuickAddRoute($routeCollection);
         $routeCollection = $this->addCartResetLockRoute($routeCollection);
         $routeCollection = $this->addGetUpsellingWidgetAjaxRoute($routeCollection);
         $routeCollection = $this->addCartItemsAjaxRoute($routeCollection);
@@ -243,54 +144,6 @@ class CartPageRouteProviderPlugin extends AbstractRouteProviderPlugin
         $route = $route->setRequirement('sku', static::SKU_PATTERN);
         $route = $route->setMethods(Request::METHOD_POST);
         $routeCollection->add(static::ROUTE_NAME_CART_ADD_AJAX, $route);
-
-        return $routeCollection;
-    }
-
-    /**
-     * @uses \SprykerShop\Yves\CartPage\Controller\CartController::quickAddAction()
-     *
-     * @param \Spryker\Yves\Router\Route\RouteCollection $routeCollection
-     *
-     * @return \Spryker\Yves\Router\Route\RouteCollection
-     */
-    protected function addCartQuickAddRoute(RouteCollection $routeCollection): RouteCollection
-    {
-        $route = $this->buildRoute('/cart/quick-add/{sku}', 'CartPage', 'Cart', 'quickAddAction');
-        $route = $route->setRequirement('sku', static::SKU_PATTERN);
-        $routeCollection->add(static::ROUTE_NAME_CART_QUICK_ADD, $route);
-
-        return $routeCollection;
-    }
-
-    protected function addCartRemoveRoute(RouteCollection $routeCollection): RouteCollection
-    {
-        $route = $this->buildRoute('/cart/remove/{sku}/{groupKey}', 'CartPage', 'Cart', 'removeAction');
-        $route = $route->setRequirement('sku', static::SKU_PATTERN);
-        $route = $route->setDefault('groupKey', '');
-        $route = $route->setMethods(Request::METHOD_POST);
-
-        $routeCollection->add(static::ROUTE_NAME_CART_REMOVE, $route);
-
-        return $routeCollection;
-    }
-
-    protected function addCartChangeQuantityRoute(RouteCollection $routeCollection): RouteCollection
-    {
-        $route = $this->buildRoute('/cart/change/{sku}', 'CartPage', 'Cart', 'changeAction');
-        $route = $route->setRequirement('sku', static::SKU_PATTERN);
-        $route = $route->setMethods(Request::METHOD_POST);
-        $routeCollection->add(static::ROUTE_NAME_CART_CHANGE_QUANTITY, $route);
-
-        return $routeCollection;
-    }
-
-    protected function addCartUpdateRoute(RouteCollection $routeCollection): RouteCollection
-    {
-        $route = $this->buildRoute('/cart/update/{sku}', 'CartPage', 'Cart', 'updateAction');
-        $route = $route->setRequirement('sku', static::SKU_PATTERN);
-        $route = $route->setMethods(Request::METHOD_POST);
-        $routeCollection->add(static::ROUTE_NAME_CART_UPDATE, $route);
 
         return $routeCollection;
     }

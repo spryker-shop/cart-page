@@ -9,10 +9,56 @@
     cartItems: required,
     isQuoteEditable: required,
     attributes: [],
-    ajaxTriggerAttribute: '',
+    isReadOnly: false,
 } %}
 
 {% block body %}
+    {% set rowMemoSubjects = {} %}
+    {% for cartItem in data.cartItems %}
+        {% set rowMemoSubjects = rowMemoSubjects | merge({
+            ('row-' ~ cartItem.groupKey): [
+                {
+                    sku: cartItem.sku,
+                    groupKey: cartItem.groupKey,
+                    quantity: cartItem.quantity,
+                    maxQuantity: cartItem.maxQuantity,
+                    name: cartItem.name,
+                    url: cartItem.url,
+                    image: cartItem.images | first,
+                    id: cartItem.id,
+                    idProductAbstract: cartItem.idProductAbstract,
+                    abstractSku: cartItem.abstractSku,
+                    abstractName: cartItem.abstractName,
+                    brand: cartItem.brand,
+                    unitPrice: cartItem.unitPrice,
+                    sumSubtotalAggregation: cartItem.sumSubtotalAggregation,
+                    productOptions: cartItem.productOptions | map(option => [option.idProductOptionValue, option.groupName, option.value, option.unitPrice]),
+                    amount: cartItem.amount,
+                    amountSalesUnit: cartItem.amountSalesUnit,
+                    quantitySalesUnit: cartItem.quantitySalesUnit,
+                    merchantReference: cartItem.merchantReference,
+                    isNeverOutOfStock: cartItem.isNeverOutOfStock,
+                    stockQuantity: cartItem.stockQuantity,
+                    productConfigurationInstance: cartItem.productConfigurationInstance,
+                    servicePointName: cartItem.servicePoint.name | default(null),
+                    scheduledAt: cartItem.metadata.scheduledAt | default(null),
+                    sspAssetReference: cartItem.sspAsset.reference | default(null),
+                    cartNote: cartItem.cartNote,
+                    selectedVariantAttributes: cartItem.selectedVariantAttributes,
+                    categoryPath: cartItem.categoryPath,
+                    bundledItems: cartItem.bundleItemIdentifier | default ? data.cart.items
+                        | filter(item => item.relatedBundleItemIdentifier and item.relatedBundleItemIdentifier in (data.cart.bundleItems | filter(bundleItem => bundleItem.sku == cartItem.sku) | map(bundleItem => bundleItem.bundleItemIdentifier)))
+                        | map(item => [item.sku, item.name, item.quantity]) : null,
+                },
+                data.cart.idQuote | default(null),
+                data.cart.priceMode | default(null),
+                data.cart.currency.code | default(null),
+                data.isQuoteEditable,
+                data.attributes[cartItem.sku] | default([]),
+                data.isReadOnly,
+            ],
+        }) %}
+    {% endfor %}
 
 	{% widget 'ListCartItemsByShipmentTypeWidget' args [data.cartItems] with {
         embed: {
@@ -20,7 +66,8 @@
             cartItems: data.cartItems,
             isQuoteEditable: data.isQuoteEditable,
             attributes: data.attributes,
-            ajaxTriggerAttribute: data.ajaxTriggerAttribute,
+            isReadOnly: data.isReadOnly,
+            rowMemoSubjects: rowMemoSubjects,
         },
     } only %}
         {% block cartItem %}
@@ -31,7 +78,11 @@
                         cart: embed.cart,
                         isQuoteEditable: embed.isQuoteEditable,
                         attributes: embed.attributes[cartItem.sku] | default([]),
-                        ajaxTriggerAttribute: embed.ajaxTriggerAttribute,
+                        isReadOnly: embed.isReadOnly,
+                    },
+                    fragment: {
+                        memo: [embed.rowMemoSubjects['row-' ~ cartItem.groupKey] ?? cartItem],
+                        lazy: true,
                     },
                 } only %}
             {% endif %}
@@ -46,7 +97,11 @@
                             cart: data.cart,
                             isQuoteEditable: data.isQuoteEditable,
                             attributes: data.attributes[cartItem.sku] | default([]),
-                            ajaxTriggerAttribute: data.ajaxTriggerAttribute,
+                            isReadOnly: data.isReadOnly,
+                        },
+                        fragment: {
+                            memo: [rowMemoSubjects['row-' ~ cartItem.groupKey] ?? cartItem],
+                            lazy: true,
                         },
                     } only %}
                 {% endif %}

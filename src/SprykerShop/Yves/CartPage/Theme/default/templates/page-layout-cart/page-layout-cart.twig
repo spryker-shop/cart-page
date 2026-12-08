@@ -15,9 +15,11 @@
     requestUri: app.request.requestUri,
     isCartItemsViaAjaxLoadEnabled: _view.isCartItemsViaAjaxLoadEnabled,
     isUpsellingProductsViaAjaxEnabled: _view.isUpsellingProductsViaAjaxEnabled,
-    isCartActionsAsyncModeEnabled: _view.isCartActionsAsyncModeEnabled | default(false),
-    isAjaxHeader: _view.isCartActionsAsyncModeEnabled | default(false),
+    isAjaxHeader: true,
     ajaxCartUrl: '/cart/async/mini-cart-view',
+    quoteValidationDueIn: _view.quoteValidationDueIn | default(null),
+    quoteValidationDeferralHeader: _view.quoteValidationDeferralHeader | default(null),
+    isQuoteValidationAnswer: _view.isQuoteValidationAnswer | default(false),
 } %}
 
 {% block headScripts %}
@@ -29,29 +31,26 @@
 
 {% block breadcrumbs %}
     {% widget 'CheckoutBreadcrumbWidget' args [data.cart] only %}
-    {% elsewidget 'CheckoutBreadcrumbWidgetPlugin' args [data.cart] only %} {# @deprecated Use CheckoutBreadcrumbWidget instead. #}
     {% endwidget %}
 {% endblock %}
 
 {% block title %}
     {% widget 'CartOperationsWidget' args [data.cart] use view('cart-operations-title', 'MultiCartWidget') only %}
     {% nowidget %}
-        {% if widgetExists('CartOperationsWidgetPlugin') %}
-            {{ widgetBlock('CartOperationsWidgetPlugin', 'title', data.cart) }} {# @deprecated Use CartOperationsWidget instead. #}
-        {% else %}
-            {{ parent() }}
-        {% endif %}
+        {{ parent() }}
     {% endwidget %}
 {% endblock %}
 
 {% set ajaxContentClass = 'js-page-layout-cart__content' %}
-{% set ajaxProviderClass = data.isCartActionsAsyncModeEnabled ? 'js-page-layout-cart__provider' : null %}
-{% set ajaxTriggerAttribute = data.isCartActionsAsyncModeEnabled ? 'data-cart-ajax-form-submitter' : null %}
+{% set ajaxProviderClass = 'js-page-layout-cart__provider' %}
+{% set ajaxTriggerAttribute = 'data-cart-ajax-form-submitter' %}
 {% set cartItemsChangeEventName = 'cart-items-change' %}
+{% set quoteValidationDueInAttribute = 'data-quote-validation-due-in' %}
+{% do setGlobalState({ isNewCarouselRenderingEnabled: true }) %}
 
 {% block content %}
     {% block contentOuter %}
-        <div {% if data.isCartActionsAsyncModeEnabled %}class="is-position-relative {{ ajaxContentClass }}"{% endif %}>
+        <div class="is-position-relative {{ ajaxContentClass }}">
             {% block contentInner %}
                 {% if data.cart.items is empty %}
                     {% block emptyCart %}
@@ -79,7 +78,7 @@
                                         {% widget 'CartCodeFormWidget' args [data.cart] with {
                                             data: {
                                                 ajaxTriggerAttribute: ajaxTriggerAttribute,
-                                                redirectRoute: data.isCartActionsAsyncModeEnabled ? 'cart/async/view' : null,
+                                                redirectRoute: 'cart/async/view',
                                             },
                                         } only %}
                                             {% block body %}
@@ -92,7 +91,7 @@
                                     {% widget 'ProductConcreteAddWidget' args [
                                         'cart.quick_add_to_cart' | trans,
                                         'cart.quick_add_to_cart.submit' | trans,
-                                        'cart/quick-add',
+                                        'cart',
                                         true
                                     ] with {
                                         data: {
@@ -153,8 +152,7 @@
                                         cartItems: data.cartItems,
                                         isQuoteEditable: data.isQuoteEditable,
                                         attributes: data.attributes,
-                                        isUpsellingProductsViaAjaxEnabled: data.isCartItemsViaAjaxLoadEnabled,
-                                        ajaxTriggerAttribute: ajaxTriggerAttribute,
+                                        isCartItemsViaAjaxLoadEnabled: data.isCartItemsViaAjaxLoadEnabled,
                                     },
                                 } only %}
                             {% endblock %}
@@ -165,8 +163,6 @@
                                         ajaxTriggerAttribute: ajaxTriggerAttribute,
                                     },
                                 } only %}
-                                {% nowidget %}
-                                    {{ widgetBlock('CartOperationsWidgetPlugin', 'actions', data.cart) }} {# @deprecated Use CartOperationsWidget instead. #}
                                 {% endwidget %}
                             {% endif %}
 
@@ -176,8 +172,17 @@
                                         data: {
                                             ajaxTriggerAttribute: ajaxTriggerAttribute,
                                         },
+                                        fragment: {
+                                            memo: [
+                                                data.cart.promotionItems | default([]),
+                                                data.cart.idQuote | default(null),
+                                                data.cart.priceMode | default(null),
+                                                data.cart.currency.code | default(null),
+                                                data.isQuoteEditable,
+                                                data.request.query.all()['attributes'] | default(null),
+                                            ],
+                                        },
                                     } only %}
-                                    {% elsewidget 'DiscountPromotionItemListWidgetPlugin' args [data.cart, data.request] only %} {# @deprecated Use CartDiscountPromotionProductListWidget instead. #}
                                     {% endwidget %}
                                 {% endif %}
                             {% endblock %}
@@ -208,8 +213,14 @@
                                 {% widget 'PunchoutCartWidget' args [data.cart] only %}{% endwidget %}
 
                                 {% block cartNote %}
-                                    {% widget 'CartNoteFormWidget' args [data.cart] only %}
-                                    {% elsewidget 'CartNoteQuoteWidgetPlugin' args [data.cart] only %} {# @deprecated Use CartNoteFormWidget instead. #}
+                                    {% widget 'CartNoteFormWidget' args [data.cart] with {
+                                        fragment: {
+                                            memo: [
+                                                data.cart.idQuote | default(null),
+                                                data.cart.cartNote | default(null),
+                                            ],
+                                        },
+                                    } only %}
                                     {% endwidget %}
                                 {% endblock %}
 
@@ -218,19 +229,15 @@
                                         {% widget 'CartCodeFormWidget' args [data.cart] with {
                                             data: {
                                                 ajaxTriggerAttribute: ajaxTriggerAttribute,
-                                                redirectRoute: data.isCartActionsAsyncModeEnabled ? 'cart/async/view' : null,
+                                                redirectRoute: 'cart/async/view',
+                                            },
+                                            fragment: {
+                                                memo: [
+                                                    data.cart.idQuote | default(null),
+                                                    data.isQuoteEditable,
+                                                ],
                                             },
                                         } only %}
-                                            {% block body %}
-                                                {{ parent() }}
-                                                <hr>
-                                            {% endblock %}
-                                        {% elsewidget 'DiscountVoucherFormWidget' only %}
-                                            {% block body %}
-                                                {{ parent() }}
-                                                <hr>
-                                            {% endblock %}
-                                        {% elsewidget 'DiscountVoucherFormWidgetPlugin' only %} {# @deprecated Use VoucherFormWidget instead. #}
                                             {% block body %}
                                                 {{ parent() }}
                                                 <hr>
@@ -249,6 +256,12 @@
                                                 data: {
                                                     ajaxTriggerAttribute: ajaxTriggerAttribute,
                                                 },
+                                                fragment: {
+                                                    memo: [
+                                                        data.cart.idQuote,
+                                                        data.cart.commentThread | default(null),
+                                                    ],
+                                                },
                                             } only %}
                                             {% endwidget %}
                                         </div>
@@ -260,6 +273,12 @@
                                             ] with {
                                                 data: {
                                                     ajaxTriggerAttribute: ajaxTriggerAttribute,
+                                                },
+                                                fragment: {
+                                                    memo: [
+                                                        data.cart.idQuote,
+                                                        data.cart.orderCustomReference | default(null),
+                                                    ],
                                                 },
                                             } only %}
                                                 {% block body %}
@@ -276,12 +295,18 @@
                                                 ajaxTriggerAttribute: ajaxTriggerAttribute,
                                             },
                                         } only %}
-                                        {% elsewidget 'CartToShoppingListWidgetPlugin' args [data.cart.idQuote] only %} {# @deprecated Use CreateShoppingListFromCartWidget instead. #}
                                         {% endwidget %}
 
                                         <hr>
 
-                                        {% widget 'ShareCartByLinkWidget' args [data.cart] only %}
+                                        {% widget 'ShareCartByLinkWidget' args [data.cart] with {
+                                            fragment: {
+                                                memo: [
+                                                    data.cart.idQuote,
+                                                    data.cart.customerReference | default(null),
+                                                ],
+                                            },
+                                        } only %}
                                             {% block body %}
                                                 {{ parent() }}
                                                 <hr>
@@ -293,11 +318,14 @@
                                         {% widget 'ProductConcreteAddWidget' args [
                                             'cart.quick_add_to_cart' | trans,
                                             'cart.quick_add_to_cart.submit' | trans,
-                                            'cart/quick-add',
+                                            'cart',
                                             true
                                         ] with {
                                             data: {
                                                 ajaxTriggerAttribute: ajaxTriggerAttribute,
+                                            },
+                                            fragment: {
+                                                memo: true,
                                             },
                                         } only %}
                                         {% endwidget %}
@@ -310,12 +338,18 @@
                                             cart: data.cart,
                                             isQuoteValid: data.isQuoteValid,
                                             isQuoteEditable: data.isQuoteEditable,
-                                            ajaxTriggerAttribute: ajaxTriggerAttribute,
                                         },
                                     } only %}
                                 {% endblock %}
 
-                                {% widget 'CancelOrderAmendmentWidget' args [data.cart] only %}
+                                {% widget 'CancelOrderAmendmentWidget' args [data.cart] with {
+                                    fragment: {
+                                        memo: [
+                                            data.cart.idQuote | default(null),
+                                            data.cart.amendmentOrderReference | default(null),
+                                        ],
+                                    },
+                                } only %}
                                     {% block body %}
                                         <hr>
                                         {{ parent() }}
@@ -326,214 +360,90 @@
                     </div>
                 {% endif %}
 
-                {% include molecule('cart-upselling', 'CartPage') ignore missing with {
+                {% include molecule('cart-upselling', 'CartPage') with {
                     data: {
                         cart: data.cart,
                         isUpsellingProductsViaAjaxEnabled: data.isUpsellingProductsViaAjaxEnabled,
-                        ajaxTriggerAttribute: ajaxTriggerAttribute,
+                    },
+                    fragment: {
+                        memo: [
+                            data.cart.items | default([]) | map(item => item.sku) | merge(data.cart.bundleItems | default([]) | map(item => item.sku)) | reduce((skus, sku) => skus | merge({ (sku): sku }), {}) | sort | join(','),
+                            data.cart.priceMode | default(null),
+                            data.cart.currency.code | default(null),
+                        ],
                     },
                 } only %}
 
-                {% if data.isCartActionsAsyncModeEnabled %}
-                    {% block ajaxLoader %}
-                        {% include molecule('ajax-loader') with {
-                                modifiers: ['big', 'dynamic', 'viewport-centered'],
-                                attributes: {
-                                    'provider-class-name': ajaxProviderClass,
-                                },
-                                qa: 'page-layout-cart-ajax-loader'
-                            } only %}
-                    {% endblock %}
+                {% block ajaxLoader %}
+                    {% include molecule('ajax-loader') with {
+                        modifiers: ['big', 'dynamic', 'viewport-centered'],
+                        attributes: {
+                            'provider-class-name': ajaxProviderClass,
+                        },
+                        qa: 'page-layout-cart-ajax-loader'
+                    } only %}
+                {% endblock %}
+            {% endblock %}
+
+            {% block quoteValidationDueIn %}
+                {% if data.quoteValidationDueIn is not null and data.request.query.all()['attributes'] | default([]) is empty %}
+                    <span {{ quoteValidationDueInAttribute }}="{{ data.quoteValidationDueIn }}" hidden></span>
                 {% endif %}
             {% endblock %}
         </div>
     {% endblock %}
 
-    {% if data.isCartActionsAsyncModeEnabled %}
-        {% block ajaxAction %}
-            {% include molecule('ajax-provider') with {
-                class: ajaxProviderClass,
-                attributes: {
-                    url: '',
-                    method: 'POST',
-                    'event-revealer': 'CART_UPDATE_EVENT',
-                },
-            } only %}
+    {% block ajaxAction %}
+        {% include molecule('ajax-provider') with {
+            class: ajaxProviderClass,
+            attributes: {
+                url: '',
+                method: 'POST',
+                'event-revealer': 'CART_UPDATE_EVENT',
+            },
+        } only %}
 
-            {% include molecule('ajax-renderer') with {
+        {% include molecule('ajax-renderer') with {
+            attributes: {
+                'provider-class-name': ajaxProviderClass,
+                'target-class-name': ajaxContentClass,
+                'mount-after-render': true,
+            },
+        } only %}
+
+        {% include molecule('ajax-form-submitter') with {
+            attributes: {
+                'trigger-attribute': ajaxTriggerAttribute,
+                'provider-class-name': ajaxProviderClass,
+                event: 'click:change',
+            },
+        } only %}
+
+        {% block quoteValidation %}
+            {% include molecule('cart-quote-validation', 'CartPage') with {
                 attributes: {
-                    'provider-class-name': ajaxProviderClass,
                     'target-class-name': ajaxContentClass,
-                    'mount-after-render': true,
+                    'due-in-attribute': quoteValidationDueInAttribute,
+                    'deferral-header': data.quoteValidationDeferralHeader,
                 },
             } only %}
-
-            {% include molecule('ajax-form-submitter') with {
-                attributes: {
-                    'trigger-attribute': ajaxTriggerAttribute,
-                    'provider-class-name': ajaxProviderClass,
-                    event: 'click:change',
-                },
-            } only %}
-
-            {% block cartItemsChange %}
-                {# Outside the re-rendered cart, so it keeps the cart lines from before a cart action until the re-rendered cart shows the lines after it. #}
-                {% if findWidget('TraceableEventWidget').parameters.isUserActionTrackingEnabled ?? false %}
-                    {% include molecule('cart-items-change', 'CartPage') with {
-                        attributes: {
-                            'event-name': cartItemsChangeEventName,
-                            'provider-class-name': ajaxProviderClass,
-                            'target-class-name': ajaxContentClass,
-                        },
-                    } only %}
-                {% endif %}
-            {% endblock %}
         {% endblock %}
-    {% endif %}
+
+        {% block cartItemsChange %}
+            {% if findWidget('TraceableEventWidget').parameters.isUserActionTrackingEnabled ?? false %}
+                {% include molecule('cart-items-change', 'CartPage') with {
+                    attributes: {
+                        'event-name': cartItemsChangeEventName,
+                        'provider-class-name': ajaxProviderClass,
+                        'target-class-name': ajaxContentClass,
+                    },
+                } only %}
+            {% endif %}
+        {% endblock %}
+    {% endblock %}
 {% endblock %}
 
 {% block eventTracker %}
-    {# A project replaces a list by setting it before {{ parent() }} in its own eventTracker block. #}
-    {% set syncCartChangeEvents = syncCartChangeEvents ?? [
-        {
-            event: 'ADD_TO_CART',
-            name: 'submit',
-            triggers: [
-                {
-                    selector: 'form[name^="addToCartForm_"]',
-                    groupAs: {
-                        key: 'products',
-                        toArray: true,
-                    },
-                    data: {
-                        details: {
-                            selector: '[details]',
-                            closest: true,
-                            attribute: 'details',
-                            flatten: true,
-                        },
-                        quantity: {
-                            value: 1,
-                        },
-                    },
-                },
-            ],
-        },
-        {
-            event: 'REMOVE_FROM_CART',
-            name: 'submit',
-            triggers: [
-                {
-                    selector: 'form[name^="removeFromCartForm_"]',
-                    groupAs: {
-                        key: 'products',
-                        toArray: true,
-                    },
-                    data: {
-                        details: {
-                            selector: '.js-product-cart-item[tracking-details]',
-                            closest: true,
-                            attribute: 'tracking-details',
-                            flatten: true,
-                        },
-                    },
-                },
-                {
-                    selector: 'form[action*="/cart/configured-bundle/remove/"]',
-                    data: {
-                        configuredBundle: {
-                            selector: '.js-configured-bundle',
-                            closest: true,
-                            flatten: true,
-                            composed: {
-                                products: {
-                                    multi: true,
-                                    selector: '[tracking-details]',
-                                    attribute: 'tracking-details',
-                                },
-                            },
-                        },
-                    },
-                },
-                {
-                    selector: 'form[data-qa="multi-cart-clear-form"]',
-                    data: {
-                        cartPage: {
-                            selector: 'body',
-                            closest: true,
-                            flatten: true,
-                            composed: {
-                                products: {
-                                    multi: true,
-                                    selector: '.js-product-cart-item[tracking-details], .js-configured-bundle [tracking-details]',
-                                    attribute: 'tracking-details',
-                                },
-                            },
-                        },
-                    },
-                },
-            ],
-        },
-        {
-            event: 'CHANGE_CART_QUANTITY',
-            name: 'submit',
-            triggers: [
-                {
-                    selector: 'form[name^="cartChangeQuantityForm_"]',
-                    groupAs: {
-                        key: 'products',
-                        toArray: true,
-                    },
-                    data: {
-                        details: {
-                            selector: '.js-product-cart-item[tracking-details]',
-                            closest: true,
-                            attribute: 'tracking-details',
-                            flatten: true,
-                        },
-                        newQuantity: [
-                            {
-                                selector: '.js-formatted-number-input__hidden-input',
-                                attribute: 'value',
-                            },
-                            {
-                                selector: 'input[name="quantity"]',
-                                attribute: 'value',
-                            },
-                            {
-                                value: null,
-                            },
-                        ],
-                    },
-                },
-            ],
-        },
-        {
-            event: 'ADD_TO_CART',
-            name: 'submit',
-            triggers: [
-                {
-                    selector: '.js-product-quick-add-form__form',
-                    groupAs: {
-                        key: 'products',
-                        toArray: true,
-                    },
-                    data: {
-                        quantity: {
-                            selector: '.js-formatted-number-input__hidden-input',
-                            attribute: 'value',
-                        },
-                        sku: {
-                            selector: 'input[data-name="value"]',
-                            attribute: 'value',
-                        },
-                    },
-                },
-            ],
-        },
-    ] %}
-
-    {# The cart-items-change component announces each change of a cart action once, with the changed lines in the event detail. Not debounced: every announcement carries its own change, so none may be dropped. #}
     {% set asyncCartChangeEvents = asyncCartChangeEvents ?? [
         {
             event: 'CART_ITEMS_CHANGE',
@@ -547,11 +457,6 @@
         },
     ] %}
 
-    {% set cartChangeEvents = data.isCartActionsAsyncModeEnabled ? asyncCartChangeEvents : syncCartChangeEvents %}
-
-    {# The products of the cart shown, as the traceable events report a cart view, e.g. GA4 view_cart: a product bundle counts as one product,
-       so the products inside it are left out; the price in cents, per unit after discounts and as the shopper sees it, with tax in gross mode
-       (the order confirmation reports it without tax, as tax is sent on its own there). Built only while the storefront tracks user actions. #}
     {% set cartProducts = [] %}
     {% if findWidget('TraceableEventWidget').parameters.isUserActionTrackingEnabled ?? false %}
         {% set canSeePrices = can('SeePricePermissionPlugin') %}
@@ -571,7 +476,6 @@
         {% endfor %}
     {% endif %}
 
-    {# The shopping list trigger is the clicked button itself, not a focused one: Safari and Firefox on macOS do not focus a button on click. #}
     {% set events = {
         list: events.list | merge([
             {
@@ -597,7 +501,7 @@
                     },
                 ],
             },
-        ] | merge(cartChangeEvents)),
+        ] | merge(asyncCartChangeEvents)),
 
         data: events.data | merge({
             page: 'CART',

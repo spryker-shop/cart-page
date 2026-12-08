@@ -157,19 +157,6 @@ class CartItemsAttributeMapper implements CartItemsMapperInterface
     }
 
     /**
-     * @deprecated Will be removed without replacement.
-     *
-     * @param \Generated\Shared\Transfer\ItemTransfer $item
-     * @param string $localeName
-     *
-     * @return array|null
-     */
-    protected function getAttributesMapByProductAbstract(ItemTransfer $item, $localeName)
-    {
-        return $this->productStorageClient->findProductAbstractStorageData($item->getIdProductAbstract(), $localeName);
-    }
-
-    /**
      * @param array $itemsAvailabilityMap
      *
      * @return array

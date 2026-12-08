@@ -9,6 +9,7 @@ namespace SprykerShop\Yves\CartPage\Widget;
 
 use Generated\Shared\Transfer\ItemTransfer;
 use Spryker\Yves\Kernel\Widget\AbstractWidget;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 
 /**
@@ -16,6 +17,8 @@ use Symfony\Component\Form\FormView;
  */
 class RemoveFromCartFormWidget extends AbstractWidget
 {
+    protected const string REQUEST_ATTRIBUTE_REMOVE_FROM_CART_FORM = '_cart_page_remove_from_cart_form';
+
     public function __construct(ItemTransfer $cartItem, ?string $formNamePostfix = null)
     {
         $this->addParameter('removeFromCartForm', $this->createRemoveFromCartFormView());
@@ -35,9 +38,14 @@ class RemoveFromCartFormWidget extends AbstractWidget
 
     protected function createRemoveFromCartFormView(): FormView
     {
-        return $this->getFactory()
-            ->createCartPageFormFactory()
-            ->getRemoveForm()
-            ->createView();
+        return $this->getRemoveFromCartForm()->createView();
+    }
+
+    protected function getRemoveFromCartForm(): FormInterface
+    {
+        return $this->getFactory()->createMainRequestCache()->getOrCreate(
+            static::REQUEST_ATTRIBUTE_REMOVE_FROM_CART_FORM,
+            fn (): FormInterface => $this->getFactory()->createCartPageFormFactory()->getRemoveForm(),
+        );
     }
 }

@@ -8,8 +8,7 @@
     cart: required,
     isQuoteValid: required,
     isQuoteEditable: required,
-    cartQuantity: functionExists('getCartQuantity') ? getCartQuantity() : (cartQuantity is defined ? cartQuantity : app['cart.quantity'] | default),
-    ajaxTriggerAttribute: null,
+    cartQuantity: getCartQuantity(),
 } %}
 
 {% set shipmentExpenseType = 'SHIPMENT_EXPENSE_TYPE' %}
@@ -30,31 +29,25 @@
         {% set canProceedToCheckout = true %}
     {% endif %}
 
-    {% if quoteApprovalWidget %}  {# @deprecated - This widget is moved to summary page of checkout. #}
+    {% if quoteApprovalWidget %}
         {% widget quoteApprovalWidget only %}{% endwidget %}
     {% endif %}
 
 
     {% block cartSummaryContent %}
         {% if can('SeePricePermissionPlugin') %}
-            {% if widgetExists('DiscountSummaryWidgetPlugin') %}
-                <ul class="list spacing-y">
-                    {{ widget('DiscountSummaryWidgetPlugin', data.cart) }} {# @deprecated Use molecule('cart-discount-summary', 'DiscountWidget') instead. #}
-                </ul>
-            {% else %}
-                {% include molecule('cart-discount-summary', 'DiscountWidget') ignore missing with {
-                    class: 'list spacing-y',
-                    data: {
-                        voucherDiscounts: data.cart.voucherDiscounts,
-                        ruleDiscounts: data.cart.cartRuleDiscounts,
-                        discountTotal: data.cart.totals.discounttotal,
-                        isQuoteEditable: data.isQuoteEditable,
-                        currencyIsoCode: data.cart.currency.code,
-                        ajaxTriggerAttribute: data.ajaxTriggerAttribute,
-                        redirectRoute: data.ajaxTriggerAttribute ? 'cart/async/view' : null,
-                    },
-                } only %}
-            {% endif %}
+            {% include molecule('cart-discount-summary', 'DiscountWidget') ignore missing with {
+                class: 'list spacing-y',
+                data: {
+                    voucherDiscounts: data.cart.voucherDiscounts,
+                    ruleDiscounts: data.cart.cartRuleDiscounts,
+                    discountTotal: data.cart.totals.discounttotal,
+                    isQuoteEditable: data.isQuoteEditable,
+                    currencyIsoCode: data.cart.currency.code,
+                    ajaxTriggerAttribute: 'data-cart-ajax-form-submitter',
+                    redirectRoute: 'cart/async/view',
+                },
+            } only %}
 
             <ul class="list spacing-y">
                 {% block cartShipment %}
@@ -85,13 +78,6 @@
                 {% endblock %}
 
                 {% widget 'SalesOrderThresholdWidget' args [data.cart.expenses] only %}
-                    {% block body %}
-                        <li class="list__item spacing-y">
-                            {{ parent() }}
-                            <hr>
-                        </li>
-                    {% endblock %}
-                {% elsewidget 'SalesOrderThresholdWidgetPlugin' args [data.cart.expenses] only %} {# @deprecated Use SalesOrderThresholdWidget instead. #}
                     {% block body %}
                         <li class="list__item spacing-y">
                             {{ parent() }}
@@ -133,7 +119,7 @@
     {% endblock %}
 
     {% if data.isQuoteValid %}
-        {% widget 'QuoteApproveRequestWidget' args [data.cart] only %} {# @deprecated - This widget is moved to summary page of checkout. #}
+        {% widget 'QuoteApproveRequestWidget' args [data.cart] only %}
             {% block body %}
                 <hr>
                 {{ parent() }}
@@ -144,7 +130,9 @@
     {% set productConfigurationWidget = findWidget('ProductConfigurationQuoteValidatorWidget', [data.cart]) %}
     {% set canProceedQuoteCheckout = productConfigurationWidget.isQuoteProductConfigurationValid %}
 
-    {% widget 'ProductConfigurationQuoteValidatorWidget' args [data.cart] only %}{% endwidget %}
+    {% if productConfigurationWidget %}
+        {% widget productConfigurationWidget only %}{% endwidget %}
+    {% endif %}
 
     {% if canProceedToCheckout %}
         {% widget 'ProceedToCheckoutButtonWidget' args [data.cart] with {

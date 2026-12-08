@@ -9,7 +9,6 @@ namespace SprykerShop\Yves\CartPage;
 
 use Spryker\Yves\Kernel\AbstractBundleDependencyProvider;
 use Spryker\Yves\Kernel\Container;
-use Spryker\Yves\Kernel\Plugin\Pimple;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToAvailabilityStorageClientBridge;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToCartClientBridge;
 use SprykerShop\Yves\CartPage\Dependency\Client\CartPageToProductStorageClientBridge;
@@ -56,11 +55,6 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
     /**
      * @var string
      */
-    public const PLUGIN_CART_PAGE_WIDGETS = 'PLUGIN_CART_PAGE_WIDGETS';
-
-    /**
-     * @var string
-     */
     public const PLUGIN_PRE_ADD_TO_CART = 'PLUGIN_PRE_ADD_TO_CART';
 
     /**
@@ -89,13 +83,6 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
      * @var string
      */
     public const SERVICE_FORM_CSRF_PROVIDER = 'form.csrf_provider';
-
-    /**
-     * @deprecated Will be removed without replacement.
-     *
-     * @var string
-     */
-    public const PLUGIN_APPLICATION = 'PLUGIN_APPLICATION';
 
     /**
      * @uses \Spryker\Yves\Router\Plugin\Application\RouterApplicationPlugin::SERVICE_ROUTER
@@ -146,9 +133,7 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
         $container = $this->addQuoteClient($container);
         $container = $this->addProductStorageClient($container);
         $container = $this->addAvailabilityStorageClient($container);
-        $container = $this->addApplication($container);
         $container = $this->addCartVariantAttributeMapperPlugin($container);
-        $container = $this->addCartPageWidgetPlugins($container);
         $container = $this->addCartItemTransformerPlugins($container);
         $container = $this->addPreAddToCartPlugins($container);
         $container = $this->addReplacementCartItemExpanderPlugins($container);
@@ -265,24 +250,6 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
         return [];
     }
 
-    /**
-     * @deprecated Will be removed without replacement.
-     *
-     * @param \Spryker\Yves\Kernel\Container $container
-     *
-     * @return \Spryker\Yves\Kernel\Container
-     */
-    protected function addApplication(Container $container): Container
-    {
-        $container->set(static::PLUGIN_APPLICATION, function () {
-            $pimplePlugin = new Pimple();
-
-            return $pimplePlugin->getApplication();
-        });
-
-        return $container;
-    }
-
     protected function addCartVariantAttributeMapperPlugin(Container $container): Container
     {
         $container->set(static::PLUGIN_CART_VARIANT, function () {
@@ -290,33 +257,6 @@ class CartPageDependencyProvider extends AbstractBundleDependencyProvider
         });
 
         return $container;
-    }
-
-    /**
-     * @param \Spryker\Yves\Kernel\Container $container
-     *
-     * @return \Spryker\Yves\Kernel\Container
-     */
-    protected function addCartPageWidgetPlugins(Container $container)
-    {
-        $container->set(static::PLUGIN_CART_PAGE_WIDGETS, function () {
-            return $this->getCartPageWidgetPlugins();
-        });
-
-        return $container;
-    }
-
-    /**
-     * Returns a list of widget plugin class names that implement
-     * {@link \Spryker\Yves\Kernel\Dependency\Plugin\WidgetPluginInterface}.
-     *
-     * @api
-     *
-     * @return array<string>
-     */
-    protected function getCartPageWidgetPlugins(): array
-    {
-        return [];
     }
 
     /**

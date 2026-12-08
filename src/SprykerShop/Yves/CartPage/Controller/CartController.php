@@ -14,10 +14,8 @@ use Generated\Shared\Transfer\NumberFormatIntRequestTransfer;
 use Spryker\Yves\Kernel\View\View;
 use SprykerShop\Yves\CartPage\Plugin\Router\CartPageRouteProviderPlugin;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Csrf\CsrfToken;
 
 /**
@@ -76,6 +74,15 @@ class CartController extends AbstractCartController
      */
     protected const REQUEST_PARAMETER_QUANTITY_FORMATTED = 'quantityFormatted';
 
+    protected const string KEY_FRAGMENTS = 'fragments';
+
+    protected const string CART_FRAGMENTS_TEMPLATE_PATH = '@CartPage/views/cart-fragments/cart-fragments.twig';
+
+    /**
+     * @uses \SprykerShop\Yves\ShopUi\MemoizedInclude\DeferredIncludeResolver::HEADER_WANTED_HASHES
+     */
+    protected const string HEADER_MEMO_WANTED = 'X-Memo-Wanted';
+
     /**
      * @param \Symfony\Component\HttpFoundation\Request $request
      *
@@ -83,15 +90,13 @@ class CartController extends AbstractCartController
      */
     public function indexAction(Request $request)
     {
-        $isCartItemsViaAjaxLoadEnabled = $this->getFactory()->getConfig()->isCartCartItemsViaAjaxLoadEnabled();
-
-        $viewData = $this->executeIndexAction($request->get(static::REQUEST_PARAMETER_SELECTED_ATTRIBUTES, []), !$isCartItemsViaAjaxLoadEnabled);
-        $viewData['isCartItemsViaAjaxLoadEnabled'] = $isCartItemsViaAjaxLoadEnabled;
-        $viewData['isUpsellingProductsViaAjaxEnabled'] = $this->getFactory()->getConfig()->isLoadingUpsellingProductsViaAjaxEnabled();
+        $viewData = $this->executeIndexAction($request->get(static::REQUEST_PARAMETER_SELECTED_ATTRIBUTES, []), false);
+        $viewData['isCartItemsViaAjaxLoadEnabled'] = true;
+        $viewData['isUpsellingProductsViaAjaxEnabled'] = true;
 
         return $this->view(
             $viewData,
-            $this->getFactory()->getCartPageWidgetPlugins(),
+            [],
             '@CartPage/views/cart/cart.twig',
         );
     }
@@ -118,19 +123,8 @@ class CartController extends AbstractCartController
         return $viewData;
     }
 
-    /**
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     *
-     * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
-     *
-     * @return \Spryker\Yves\Kernel\View\View
-     */
     public function getUpsellingProductsWidgetAjaxAction(Request $request): View
     {
-        if (!$this->getFactory()->getConfig()->isLoadingUpsellingProductsViaAjaxEnabled()) {
-            throw new NotFoundHttpException();
-        }
-
         return $this->executeGetUpsellingProductsWidgetAjaxAction();
     }
 
@@ -143,19 +137,8 @@ class CartController extends AbstractCartController
         return $this->view($viewData, [], '@CartPage/views/ajax-upselling-widget/ajax-upselling-widget.twig');
     }
 
-    /**
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     *
-     * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
-     *
-     * @return \Spryker\Yves\Kernel\View\View
-     */
     public function getCartItemsAjaxAction(Request $request): View
     {
-        if (!$this->getFactory()->getConfig()->isCartCartItemsViaAjaxLoadEnabled()) {
-            throw new NotFoundHttpException();
-        }
-
         return $this->executeGetCartItemsAjaxAction();
     }
 
@@ -164,11 +147,17 @@ class CartController extends AbstractCartController
         $cartPageViewArgumentsTransfer = new CartPageViewArgumentsTransfer();
         $cartPageViewArgumentsTransfer->setLocale($this->getLocale())
             ->setSelectedAttributes([])
-            ->setWithItems(true);
+            ->setWithItems(true)
+            ->setIsQuoteValidationDeferred($this->isWantedFragmentRequest());
 
         $viewData = $this->getFactory()->createCartPageView()->getAjaxCartItemsViewData($cartPageViewArgumentsTransfer);
 
         return $this->view($viewData, [], '@CartPage/views/ajax-cart-items/ajax-cart-items.twig');
+    }
+
+    protected function isWantedFragmentRequest(): bool
+    {
+        return $this->getRequestStack()->getMainRequest()?->headers->has(static::HEADER_MEMO_WANTED) ?? false;
     }
 
     /**
@@ -215,110 +204,6 @@ class CartController extends AbstractCartController
         return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
     }
 
-    public function quickAddAction(Request $request, string $sku): RedirectResponse
-    {
-        $quantity = $request->get('quantity', 1);
-
-        if (!$this->canAddCartItem()) {
-            $this->addErrorMessage(static::MESSAGE_PERMISSION_FAILED);
-
-            return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-        }
-
-        return $this->executeQuickAddAction($request, $sku, $quantity);
-    }
-
-    protected function executeQuickAddAction(Request $request, string $sku, int $quantity): RedirectResponse
-    {
-        $itemTransfer = (new ItemTransfer())
-            ->setSku($sku)
-            ->setQuantity($quantity)
-            ->addNormalizableField(static::FIELD_QUANTITY_TO_NORMALIZE)
-            ->setGroupKeyPrefix(uniqid('', true));
-
-        $itemTransfer = $this->executePreAddToCartPlugins($itemTransfer, $request->query->all());
-
-        $this->getFactory()
-            ->getCartClient()
-            ->addItem($itemTransfer);
-
-        $this->getFactory()
-            ->getZedRequestClient()
-            ->addFlashMessagesFromLastZedRequest();
-
-        return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-    }
-
-    /**
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param string $sku
-     *
-     * @return \Symfony\Component\HttpFoundation\RedirectResponse
-     */
-    public function removeAction(Request $request, $sku)
-    {
-        $groupKey = $request->get(static::REQUEST_PARAMETER_GROUP_KEY, null);
-
-        if (!$this->canRemoveCartItem()) {
-            $this->addErrorMessage(static::MESSAGE_PERMISSION_FAILED);
-
-            return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-        }
-
-        $form = $this->getFactory()->createCartPageFormFactory()->getRemoveForm()->handleRequest($request);
-
-        if (!$form->isSubmitted() || !$form->isValid()) {
-            $this->addErrorMessage(static::MESSAGE_FORM_CSRF_VALIDATION_ERROR);
-
-            return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-        }
-
-        $this->getFactory()
-            ->getCartClient()
-            ->removeItem($sku, $groupKey);
-
-        $this->getFactory()
-            ->getZedRequestClient()
-            ->addResponseMessagesToMessenger();
-
-        return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-    }
-
-    /**
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param string $sku
-     *
-     * @return \Symfony\Component\HttpFoundation\RedirectResponse
-     */
-    public function changeAction(Request $request, $sku)
-    {
-        $quantity = $request->get('quantity', 1);
-
-        if (!$this->canChangeCartItem($quantity)) {
-            $this->addErrorMessage(static::MESSAGE_PERMISSION_FAILED);
-
-            return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-        }
-
-        $form = $this->getFactory()->createCartPageFormFactory()->getCartChangeQuantityForm()->handleRequest($request);
-
-        if (!$form->isSubmitted() || !$form->isValid()) {
-            $this->addErrorMessage(static::MESSAGE_FORM_CSRF_VALIDATION_ERROR);
-
-            return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-        }
-
-        $this->getFactory()
-            ->getCartClient()
-            ->changeItemQuantity($sku, $request->get(static::REQUEST_PARAMETER_GROUP_KEY), $quantity);
-
-        $this->getFactory()
-            ->getZedRequestClient()
-            ->addResponseMessagesToMessenger();
-
-        return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-    }
-
     /**
      * @param \Symfony\Component\HttpFoundation\Request $request
      *
@@ -352,38 +237,6 @@ class CartController extends AbstractCartController
             ->addResponseMessagesToMessenger();
 
         return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-    }
-
-    /**
-     * @param \Symfony\Component\HttpFoundation\Request $request
-     * @param string $sku
-     *
-     * @return \Symfony\Component\HttpFoundation\RedirectResponse
-     */
-    public function updateAction(Request $request, $sku)
-    {
-        $quantity = $request->get('quantity', 1);
-
-        if (!$this->canChangeCartItem($quantity)) {
-            $this->addErrorMessage(static::MESSAGE_PERMISSION_FAILED);
-
-            return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-        }
-
-        $isItemReplacedInCart = $this->replaceItem($sku, (int)$quantity, $request);
-
-        if ($isItemReplacedInCart) {
-            return $this->redirectResponseInternal(CartPageRouteProviderPlugin::ROUTE_NAME_CART);
-        }
-
-        $this->addInfoMessage(static::MESSAGE_ITEM_ATTRIBUTES_NEEDED);
-
-        return $this->redirectResponseInternal(
-            CartPageRouteProviderPlugin::ROUTE_NAME_CART,
-            $this->getFactory()
-                ->createCartItemsAttributeProvider()
-                ->formatUpdateActionResponse($sku, $request->get(static::REQUEST_PARAMETER_SELECTED_ATTRIBUTES, [])),
-        );
     }
 
     public function addAjaxAction(Request $request): JsonResponse
@@ -454,6 +307,7 @@ class CartController extends AbstractCartController
             static::KEY_MESSAGES => $this->renderView(static::FLASH_MESSAGE_LIST_TEMPLATE_PATH)->getContent(),
             static::REQUEST_PARAMETER_QUANTITY => $cartQuantity,
             static::REQUEST_PARAMETER_QUANTITY_FORMATTED => $this->getFormattedCartQuantity($cartQuantity),
+            static::KEY_FRAGMENTS => $this->renderView(static::CART_FRAGMENTS_TEMPLATE_PATH)->getContent(),
         ];
     }
 

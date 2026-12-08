@@ -10,17 +10,16 @@
     cart: {},
     isQuoteEditable: false,
     attributes: [],
-    ajaxTriggerAttribute: null,
+    isReadOnly: false,
 } %}
 
-{# The cart line as tracked by the traceable events, in the same shape as a cart change reports it. Captured, so the attribute holds the escaped JSON once. #}
 {% set cartItemTrackingDetails %}{% include view('cart-item-tracking-details', 'CartPage') with { item: data.product } only %}{% endset %}
 
 {% define attributes = {
     'tracking-details': cartItemTrackingDetails ? cartItemTrackingDetails : false,
 } %}
 
-{% set canEditCart = not is_granted('ROLE_USER') or data.isQuoteEditable %}
+{% set canEditCart = not data.isReadOnly and (not is_granted('ROLE_USER') or data.isQuoteEditable) %}
 
 {% block imageContainer %}
     <div class="{{ config.name }}__col col col--sm-12 col--lg-2">
@@ -40,11 +39,10 @@
         {% block name -%}
             <h6>
                 {% if data.url %}
-                    {% if widgetGlobalExists('OrderAmendmentItemLinkWidget') %}
-                        {% widget 'OrderAmendmentItemLinkWidget' args [data.url, data.name] only %}{% endwidget %}
-                    {% else %}
+                    {% widget 'OrderAmendmentItemLinkWidget' args [data.url, data.name] only %}
+                    {% nowidget %}
                         <a href="{{ path(data.url) }}">{{ data.name }}</a>
-                    {% endif %}
+                    {% endwidget %}
                 {% else %}
                     {{ data.name }}
                 {% endif %}
@@ -72,7 +70,6 @@
                         cartItem: data.product,
                         cartItemAttributes: data.attributes,
                         canEditCart: canEditCart,
-                        ajaxTriggerAttribute: data.ajaxTriggerAttribute,
                     },
                 } only %}
             {% endif %}
@@ -92,9 +89,7 @@
                 {% set productAvailabilityWidget = findWidget('ProductAvailabilityWidget', [
                     data.product
                 ]) %}
-                {% if productAvailabilityWidget is defined %}
-                    {% widget productAvailabilityWidget %} {% endwidget %}
-                {% endif %}
+                {% widget productAvailabilityWidget %} {% endwidget %}
             {% endblock %}
 
             {% include molecule('cart-item-summary', 'CartPage') with {
@@ -117,7 +112,8 @@
 
             {% if canEditCart %}
                 {% widget 'SspCartItemAssetSelectorWidget' args [data.product, false] with {
-                    ajaxTriggerAttribute: data.ajaxTriggerAttribute
+                    ajaxTriggerAttribute: 'data-cart-ajax-form-submitter',
+                    fragment: 'defer',
                 } only %}{% endwidget %}
             {% endif %}
         {% endblock %}
@@ -147,14 +143,13 @@
                 {% if canEditCart %}
                     {% widget 'CartProductMeasurementUnitQuantitySelectorWidget' args [data.product] with {
                         data: {
-                            ajaxTriggerAttribute: data.ajaxTriggerAttribute,
+                            ajaxTriggerAttribute: 'data-cart-ajax-form-submitter',
                         },
                     } only %}
                     {% nowidget %}
                         {% include molecule('cart-quantity-input', 'CartPage') with {
                             data: {
                                 cartItem: data.product,
-                                ajaxTriggerAttribute: data.ajaxTriggerAttribute,
                             },
                         } only %}
                     {% endwidget %}
@@ -165,16 +160,9 @@
             {% endif %}
 
             {% if canEditCart %}
-                {% widget 'RemoveFromCartFormWidget' args [data.product] with {
-                    data: {
-                        ajaxTriggerAttribute: data.ajaxTriggerAttribute,
-                    },
-                    embed: {
-                        ajaxTriggerAttribute: data.ajaxTriggerAttribute,
-                    },
-                }  only %}
+                {% widget 'RemoveFromCartFormWidget' args [data.product] only %}
                     {% block embeddedData %}
-                        <button {{ embed.ajaxTriggerAttribute }} class="float-right link" data-init-single-click>
+                        <button data-cart-ajax-form-submitter class="float-right link" data-init-single-click>
                             {{ 'product_cart_item.remove' | trans }}
                         </button>
                     {% endblock %}
@@ -183,11 +171,21 @@
 
             {% if data.cart %}
                 {% block cartItemNote %}
-                    {% widget 'CartItemNoteFormWidget' args [data.product, data.cart] with {
-                        data: {
-                            ajaxTriggerAttribute: data.ajaxTriggerAttribute,
-                        },
-                    }  only %}{% endwidget %}
+                    {% if data.isReadOnly %}
+                        {% widget 'CartItemNoteFormWidget' args [data.product, data.cart] only %}
+                            {% block body %}
+                                {% set canWrite = false %}
+                                {{ parent() }}
+                            {% endblock %}
+                        {% endwidget %}
+                    {% else %}
+                        {% widget 'CartItemNoteFormWidget' args [data.product, data.cart] with {
+                            data: {
+                                ajaxTriggerAttribute: 'data-cart-ajax-form-submitter',
+                            },
+                            fragment: 'defer',
+                        }  only %}{% endwidget %}
+                    {% endif %}
                 {% endblock %}
             {% endif %}
         {% endblock %}

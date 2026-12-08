@@ -1,7 +1,17 @@
 {% extends template('page-layout-cart', 'CartPage') %}
 
 {% block template %}
-    {% include organism('notification-area') only %}
+    {% include organism('notification-area') with {
+        data: {
+            areMessagesPersistent: data.isQuoteValidationAnswer,
+        },
+    } only %}
 
     {{ block('contentInner') }}
+
+    {{ block('quoteValidationDueIn') }}
+
+    {% block outOfBandFragments %}
+        {% include view('cart-fragments', 'CartPage') only %}
+    {% endblock %}
 {% endblock %}

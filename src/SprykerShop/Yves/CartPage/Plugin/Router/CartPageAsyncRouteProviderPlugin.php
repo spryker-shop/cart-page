@@ -48,6 +48,8 @@ class CartPageAsyncRouteProviderPlugin extends AbstractRouteProviderPlugin
      */
     public const ROUTE_NAME_CART_ASYNC_MINI_CART_VIEW = 'cart/async/mini-cart-view';
 
+    public const string ROUTE_NAME_CART_ASYNC_VALIDATE = 'cart/async/validate';
+
     /**
      * @var string
      */
@@ -68,6 +70,7 @@ class CartPageAsyncRouteProviderPlugin extends AbstractRouteProviderPlugin
         $routeCollection = $this->addCartAsyncUpdateRoute($routeCollection);
         $routeCollection = $this->addCartAsyncViewRoute($routeCollection);
         $routeCollection = $this->addCartAsyncMiniCartViewRoute($routeCollection);
+        $routeCollection = $this->addCartAsyncValidateRoute($routeCollection);
 
         return $routeCollection;
     }
@@ -183,6 +186,18 @@ class CartPageAsyncRouteProviderPlugin extends AbstractRouteProviderPlugin
     {
         $route = $this->buildRoute('/cart/async/mini-cart-view', 'CartPage', 'CartAsync', 'miniCartViewAction');
         $routeCollection->add(static::ROUTE_NAME_CART_ASYNC_MINI_CART_VIEW, $route);
+
+        return $routeCollection;
+    }
+
+    /**
+     * @uses \SprykerShop\Yves\CartPage\Controller\CartAsyncController::validateAction()
+     */
+    protected function addCartAsyncValidateRoute(RouteCollection $routeCollection): RouteCollection
+    {
+        $route = $this->buildRoute('/cart/async/validate', 'CartPage', 'CartAsync', 'validateAction');
+        $route = $route->setMethods(Request::METHOD_POST);
+        $routeCollection->add(static::ROUTE_NAME_CART_ASYNC_VALIDATE, $route);
 
         return $routeCollection;
     }

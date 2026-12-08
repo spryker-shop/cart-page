@@ -68,38 +68,15 @@
 {% endblock %}
 
 {% block cartItems %}
-    {% embed molecule('product-cart-items-list', 'CartPage') with {
+    {% include molecule('product-cart-items-list', 'CartPage') with {
         data: {
             cart: data.cart,
             cartItems: data.cartItems,
             isQuoteEditable: data.isQuoteEditable,
             attributes: data.attributes,
+            isReadOnly: true,
         },
     } only %}
-        {% block cartItem %}
-            {% embed molecule('product-cart-item', 'CartPage') with {
-                data: {
-                    product: cartItem,
-                    cart: data.cart,
-                    isQuoteEditable: data.isQuoteEditable,
-                    attributes: data.attributes[cartItem.sku] | default([]),
-                },
-            } only %}
-                {% block cartItemNote %}
-                    {% widget 'CartItemNoteFormWidget' args [data.product, data.cart] only %}
-                        {% block body %}
-                            {% set canWrite = false %}
-                            {{ parent() }}
-                        {% endblock %}
-                    {% endwidget %}
-                {% endblock %}
-                {% block body %}
-                    {% set canEditCart = false %}
-                    {{ parent() }}
-                {% endblock %}
-            {% endembed %}
-        {% endblock %}
-    {% endembed %}
 {% endblock %}
 
 {% block cartNote %}
@@ -154,6 +131,10 @@
 {% endblock %}
 
 {% block promotionalItems %}{% endblock %}
+
+{% block ajaxLoader %}{% endblock %}
+
+{% block ajaxAction %}{% endblock %}
 
 {% block cartActions %}
     {% if data.cart.idQuote is not empty %}
