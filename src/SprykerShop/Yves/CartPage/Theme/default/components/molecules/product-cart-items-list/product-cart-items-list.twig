@@ -10,9 +10,13 @@
     isQuoteEditable: required,
     attributes: [],
     isReadOnly: false,
+    customerItemNumbers: null,
 } %}
 
 {% block body %}
+    {% set customerItemNumberWidget = data.customerItemNumbers is null ? findWidget('CustomerItemNumberBatchWidget', [data.cartItems]) : null %}
+    {% set customerItemNumbers = data.customerItemNumbers is not null ? data.customerItemNumbers : (customerItemNumberWidget ? customerItemNumberWidget.customerItemNumbers : []) %}
+
     {% set rowMemoSubjects = {} %}
     {% for cartItem in data.cartItems %}
         {% set rowMemoSubjects = rowMemoSubjects | merge({
@@ -56,6 +60,7 @@
                 data.isQuoteEditable,
                 data.attributes[cartItem.sku] | default([]),
                 data.isReadOnly,
+                customerItemNumbers[cartItem.id] | default(null),
             ],
         }) %}
     {% endfor %}
@@ -67,6 +72,7 @@
             isQuoteEditable: data.isQuoteEditable,
             attributes: data.attributes,
             isReadOnly: data.isReadOnly,
+            customerItemNumbers: customerItemNumbers,
             rowMemoSubjects: rowMemoSubjects,
         },
     } only %}
@@ -79,6 +85,7 @@
                         isQuoteEditable: embed.isQuoteEditable,
                         attributes: embed.attributes[cartItem.sku] | default([]),
                         isReadOnly: embed.isReadOnly,
+                        customerItemNumber: embed.customerItemNumbers[cartItem.id] | default(null),
                     },
                     fragment: {
                         memo: [embed.rowMemoSubjects['row-' ~ cartItem.groupKey] ?? cartItem],
@@ -98,6 +105,7 @@
                             isQuoteEditable: data.isQuoteEditable,
                             attributes: data.attributes[cartItem.sku] | default([]),
                             isReadOnly: data.isReadOnly,
+                            customerItemNumber: customerItemNumbers[cartItem.id] | default(null),
                         },
                         fragment: {
                             memo: [rowMemoSubjects['row-' ~ cartItem.groupKey] ?? cartItem],

@@ -1,4 +1,7 @@
 {
+    "exclude": {
+        "spryker-feature/product-experience-management": "Optional dependency, listed in suggest only. It is used from Twig templates (customer-item-number molecule)."
+    },
     "include": {
         "spryker-shop/shop-ui": "ShopUi provides basic frontend infrastructure.",
         "spryker/transfer": "Provides transfer objects definition with strict types.",

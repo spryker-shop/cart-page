@@ -11,6 +11,7 @@
     isQuoteEditable: false,
     attributes: [],
     isReadOnly: false,
+    customerItemNumber: null,
 } %}
 
 {% set cartItemTrackingDetails %}{% include view('cart-item-tracking-details', 'CartPage') with { item: data.product } only %}{% endset %}
@@ -57,6 +58,15 @@
                 {{- 'cart.item.sku' | trans }} {{ data.sku -}}
             </small>
         {%- endblock %}
+
+        {% block customerItemNumber %}
+            {% include molecule('customer-item-number', 'ProductExperienceManagement') ignore missing with {
+                data: {
+                    customerItemNumber: data.customerItemNumber,
+                },
+            } only %}
+        {% endblock %}
+
         {% widget 'ProductAttributeVisibilityCartWidget' args [
             data.cart is iterable ? null : data.cart,
             data.product.idProductAbstract,

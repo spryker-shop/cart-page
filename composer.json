@@ -41,7 +41,7 @@
         "spryker/testify": "*"
     },
     "suggest": {
-        "spryker-feature/product-experience-management": "If you want to use ProductAttributeVisibilityCartWidget.",
+        "spryker-feature/product-experience-management": "If you want to use ProductAttributeVisibilityCartWidget or show the customer item number (CustomerItemNumberBatchWidget and the customer-item-number molecule).",
         "spryker-shop/asset-widget": "If you want to use components from module AssetWidget",
         "spryker-shop/availability-widget": "If you want to use components from module AvailabilityWidget",
         "spryker-shop/configurable-bundle-widget": "Add the module if you want to use QuoteConfiguredBundleWidget.",
